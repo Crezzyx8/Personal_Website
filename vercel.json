@@ -1,8 +1,23 @@
 {
   "rewrites": [
     {
+      "source": "/office-api/:path*",
+      "destination": "https://worker.filbert.my.id/office-api/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/office-api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
     }
   ]
 }
