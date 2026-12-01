@@ -6,13 +6,13 @@ import './AiOffice.css'
 
 const OfficeScene = lazy(() => import('./OfficeScene'))
 const divisions = [
-  { id: 'clipping', name: 'Content Studio', icon: Clapperboard, text: 'Dari video panjang ke konten pendek.', color: '#8bb9d2' },
+  { id: 'clipping', name: 'Content Studio', icon: Clapperboard, text: 'Produksi konten original, clipping, dan marketing.', color: '#8bb9d2' },
   { id: 'trading', name: 'Trading Research', icon: TrendingUp, text: 'Riset aset dan skenario perdagangan.', color: '#b4a2dd' },
   { id: 'products', name: 'Digital Products', icon: Package, text: 'Ubah ide menjadi draft produk digital.', color: '#a2c4a8' },
 ]
 const agents = [
-  { name: 'Producer', division: 'clipping', role: 'Mengatur brief, pemilihan klip, dan alur produksi.' },
-  { name: 'Editor & QA', division: 'clipping', role: 'Editing, subtitle, review hasil, dan publikasi sesuai konfigurasi worker.' },
+  { name: 'Producer', division: 'clipping', role: 'Membuat hook, storyboard, video original, serta memilih klip.' },
+  { name: 'Editor & QA', division: 'clipping', role: 'Editing, review hasil, dan Marketing & Sales melalui Content Studio.' },
   { name: 'Market Analyst', division: 'trading', role: 'Membaca data pasar dan struktur harga aset.' },
   { name: 'Risk Researcher', division: 'trading', role: 'Menyusun skenario entry, TP, dan SL untuk ditinjau.' },
   { name: 'Product Strategist', division: 'products', role: 'Menyusun ide, target pembeli, dan struktur produk.' },
@@ -42,7 +42,18 @@ export default function AiOffice() {
         if (!response.ok) throw new Error('offline')
         const data = await response.json()
         if (!Array.isArray(data.jobs)) throw new Error('invalid')
-        if (!controller.signal.aborted) { setJobs(data.jobs); setConnection('online') }
+        let contentJobs = []
+        try {
+          const contentResponse = await fetch('/office-api/content/jobs', { signal: controller.signal })
+          if (contentResponse.ok) {
+            const content = await contentResponse.json()
+            if (Array.isArray(content.jobs)) contentJobs = content.jobs.map(job => ({ ...job, clip_title: job.script?.title || job.brief?.topic }))
+          }
+        } catch { /* Existing clipping worker may be running an older version. */ }
+        if (!controller.signal.aborted) {
+          setJobs([...data.jobs, ...contentJobs].sort((a,b) => (b.created || '').localeCompare(a.created || '')))
+          setConnection('online')
+        }
       } catch {
         if (!controller.signal.aborted) setConnection('offline')
       } finally {

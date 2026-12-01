@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Clapperboard, Package, TrendingUp } from 'lucide-react'
 import DigitalProductsDepartment from './DigitalProductsDepartment'
+import ContentStudioDepartment from './ContentStudioDepartment'
 import './OfficeDepartments.css'
 
 const api = '/office-api'
@@ -179,6 +180,7 @@ function TradingDepartment() {
 
 export default function OfficeDepartments({ activeDepartment, hideNavigation = false }) {
   const [localDepartment, setDepartment] = useState('clipping')
+  const [contentMode, setContentMode] = useState('video')
   const department = activeDepartment || localDepartment
   return <section className="od-panel" aria-label="Departemen AI Office">
     <div hidden={hideNavigation} className="od-nav" role="group" aria-label="Pilih departemen">
@@ -192,7 +194,14 @@ export default function OfficeDepartments({ activeDepartment, hideNavigation = f
         <Package size={18} /> Digital Products
       </button>
     </div>
-    <div hidden={department !== 'clipping'}><ClippingDepartment /></div>
+    <div hidden={department !== 'clipping'}>
+      <div className="od-nav od-content-tabs" role="group" aria-label="Content Studio mode">
+        <button aria-pressed={contentMode === 'video'} onClick={() => setContentMode('video')}>Original Video</button>
+        <button aria-pressed={contentMode === 'marketing'} onClick={() => setContentMode('marketing')}>Marketing &amp; Sales</button>
+        <button aria-pressed={contentMode === 'clipping'} onClick={() => setContentMode('clipping')}>YouTube Clipping</button>
+      </div>
+      {contentMode === 'clipping' ? <ClippingDepartment/> : <ContentStudioDepartment request={request} mode={contentMode}/>}
+    </div>
     <div hidden={department !== 'trading'}><TradingDepartment /></div>
     <div hidden={department !== 'products'}><DigitalProductsDepartment request={request} /></div>
   </section>

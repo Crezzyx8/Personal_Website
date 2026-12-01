@@ -50,3 +50,27 @@
 .od-drafts details { margin-top: 10px; border: 1px solid #344258; border-radius: 10px; padding: 12px; }
 .od-drafts summary { cursor: pointer; font-weight: 600; }
 .od-drafts pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin-top: 10px; }
+
+.od-content-tabs { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #344258; }
+.od-content-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.od-content-intro h2 { margin-top: 4px; }
+.od-content-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #23483e; color: #baf0d3; font-size: .8rem; white-space: nowrap; }
+.od-panel .od-content-form { max-width: 780px; }
+.od-content-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.od-content-history { margin-top: 24px; border-top: 1px solid #344258; padding-top: 18px; }
+.od-content-result { border: 1px solid #344258; border-radius: 12px; padding: clamp(12px, 2vw, 20px); }
+.od-content-copy-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.od-content-progress { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.od-content-progress span { font-size: .78rem; border: 1px solid #53627b; border-radius: 6px; padding: 5px 8px; }
+.od-content-progress .current { color: #baf0d3; border-color: #438d72; background: #23483e; }
+.od-content-video { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 18px 0; }
+.od-content-video video { width: min(100%, 255px); max-height: 460px; border-radius: 12px; background: #0c1117; }
+.od-content-video a, .od-content-download { display: inline-flex; gap: 6px; align-items: center; }
+.od-content-detail { border: 1px solid #344258; border-radius: 10px; padding: 12px; margin-top: 12px; }
+.od-content-detail summary { cursor: pointer; font-weight: 600; }
+.od-content-copy { padding: 12px; border: 1px solid #344258; border-radius: 10px; margin: 10px 0; }
+.od-content-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.5; margin: 10px 0 0; }
+.od-content-copy button { padding: 5px 9px; font-size: .8rem; }
+.od-content-marketing { margin-top: 22px; }
+.od-content-marketing h3 { display: flex; align-items: center; gap: 8px; }
+.od-content-download { margin-top: 14px; }
