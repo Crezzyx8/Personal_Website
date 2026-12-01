@@ -9,8 +9,8 @@ if not exist "worker\.venv\Scripts\python.exe" (
     exit /b 1
 )
 
-if not exist "worker\app.py" (
-    echo File worker\app.py belum ditemukan.
+if not exist "worker\office_app.py" (
+    echo File worker\office_app.py belum ditemukan.
     pause
     exit /b 1
 )
@@ -38,7 +38,7 @@ if errorlevel 1 (
 )
 
 echo Menyalakan worker lokal...
-start "Filbert Office - Worker" cmd /k ""%~dp0worker\.venv\Scripts\python.exe" -m uvicorn app:app --app-dir worker --host 127.0.0.1 --port 8765"
+start "Filbert Office - Worker" cmd /k ""%~dp0worker\.venv\Scripts\python.exe" -m uvicorn office_app:app --app-dir worker --host 127.0.0.1 --port 8765"
 
 echo Menyalakan dashboard...
 start "Filbert Office - Website" cmd /k "npm.cmd run dev -- --open /ai-office"

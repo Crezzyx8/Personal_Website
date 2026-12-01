@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local AI Office data and credentials
+worker/data/
+worker/.venv/
+worker/models/
+worker/*token*.json
+worker/client_secret*.json
+worker/__pycache__/
+**/__pycache__/

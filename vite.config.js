@@ -6,6 +6,10 @@ export default defineConfig({
 
   server: {
     proxy: {
+      "/office-api": {
+        target: "http://127.0.0.1:8765",
+        changeOrigin: true,
+      },
       "/worker-api": {
         target: "http://127.0.0.1:8765",
         changeOrigin: true,

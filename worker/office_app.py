@@ -9,6 +9,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 
 from digital_products import router as products_router
+from content_studio import recover_content, router as content_router
 from market import router as market_router
 from production import recover_interrupted, router as production_router
 
@@ -26,6 +27,7 @@ async def lifespan(_app):
         if not (DIST / "index.html").is_file():
             raise RuntimeError("Jalankan npm run build sebelum menyalakan mode web.")
     recover_interrupted()
+    recover_content()
     yield
 
 
@@ -46,7 +48,7 @@ app = FastAPI(title="Filbert AI Office", lifespan=lifespan,
               redoc_url=None if WEB_MODE else "/redoc",
               openapi_url=None if WEB_MODE else "/openapi.json")
 dependencies = [Depends(owner_only)] if WEB_MODE else []
-for router in (market_router, production_router, products_router):
+for router in (market_router, production_router, products_router, content_router):
     app.include_router(router, prefix="/office-api", dependencies=dependencies)
     if not WEB_MODE:
         app.include_router(router)
