@@ -1,0 +1,2 @@
+# Optional offline voice engine. Install separately from the core worker.
+supertonic==1.3.1

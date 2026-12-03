@@ -337,7 +337,10 @@ def process(job):
             job.update(render_video(PROJECT, folder, job["script"], brief))
             job["video_ready"] = True
             write_bundle(job)
-        change(job, "completed", "Draft siap ditinjau. Belum dipublikasikan.")
+        message = "Draft siap ditinjau. Belum dipublikasikan."
+        if job.get("audio_mode") == "music_only":
+            message += " Narasi belum tersedia; cek CONTENT-STUDIO.md (setup suara lokal) atau pilih durasi lebih panjang."
+        change(job, "completed", message)
     except Exception as error:
         logging.getLogger(__name__).exception("Content job failed: %s (%s)", job["id"], type(error).__name__)
         if job.get("marketing") or job.get("script"):

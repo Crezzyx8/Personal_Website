@@ -5,8 +5,8 @@ This upgrade stays within **Content Studio**. The existing YouTube clipping, Tra
 ## What runs locally
 
 - Ollama (existing default model `qwen3:4b`) generates structured hook options, a five-scene storyboard, copy and marketing drafts. The upstream MIT YouTube Agent Skill's `yt-script` hook scoring code is vendored in `worker/vendor/youtube-agent-skill`: English hooks have heuristic scores; Indonesian hooks use model ranking because the upstream scorer is English-specific. The website is an adapted local workflow, not a remote Claude Code/Codex session and not all eleven upstream commands.
-- Remotion renders a deterministic, original animated avatar and UI-style visual cards. If the browser fails, the worker falls back to a Pillow/FFmpeg motion-graphics template. Set OFFICE_CONTENT_RENDERER=ffmpeg to choose the browser-free renderer directly. The model generates only JSON data, never executable code or arbitrary shell commands.
-- FFmpeg mixes a locally generated instrumental and, when a matching Windows offline System.Speech voice is installed, synthesizes narration. If not available or too long for the selected timing, output retains captions and music (no paid API).
+- Remotion renders original faceless motion graphics with five distinct animated visual beats, kinetic text, and no studio watermark. If the browser fails, the worker falls back to a Pillow/FFmpeg motion-graphics template. Set OFFICE_CONTENT_RENDERER=ffmpeg to choose the browser-free renderer directly. The model generates only JSON data, never executable code or arbitrary shell commands.
+- FFmpeg mixes an original upbeat instrumental, scene-transition effects and offline voice-over. Supertonic 3 (Indonesian and English) is the preferred optional local voice; installed Windows System.Speech voices are the fallback. Scene lengths adapt to narration, and audio is normalized for playback. If neither engine can produce fitting narration, the video retains audible music and captions and reports that narration is unavailable.
 - The owner reviews the drafts and downloads MP4 or a ZIP containing the script and marketing copy. Nothing in this new workflow uploads automatically.
 - No new paid service or API key is required. Remotion's free license applies to eligible individual use. Internet may be required for installation, the first Remotion browser download, and accessing the existing website.
 
@@ -24,6 +24,17 @@ ffprobe -version
 ```
 
 Skip the model pull if it already exists; if another model is configured in `OFFICE_OLLAMA_MODEL`, use that model. Keep Ollama running locally. Ensure Google Chrome is installed or allow Remotion to obtain its own browser on the first render. To explicitly point to a working browser executable, set `OFFICE_CHROME_PATH` in the worker environment, e.g. a valid local Chrome path.
+
+### One-time offline voice setup (recommended)
+
+In the existing project PowerShell:
+
+```powershell
+.\worker\.venv\Scripts\python.exe -m pip install -r worker\requirements-voice.txt
+.\worker\.venv\Scripts\python.exe worker\content_voice.py --setup
+```
+
+This installs the optional Supertonic library and downloads approximately 400 MB of archived Supertonic 3 assets into the ignored `worker/models/supertonic3` folder. The setup produces `voice-test.wav` and a readiness marker only after a successful Indonesian synthesis. No API account, paid credits or inference service are needed. After setup, generation uses the files on disk without uploading the script. Review the model's [Open RAIL-M license and use restrictions](https://huggingface.co/supertone-oss-archive/supertonic-3/blob/main/LICENSE); the Python package is MIT. If a compatible ONNX wheel is unavailable for the worker's Python version, install the voice requirements in a Python 3.12 or 3.13 environment, run setup with that interpreter, and set `OFFICE_VOICE_PYTHON` to its full executable path before starting the worker. Existing Windows installed voices remain available as a fallback.
 
 ### Local development
 
@@ -60,4 +71,4 @@ $env:PYTHONPATH = 'worker'
 worker\.venv\Scripts\python.exe -m unittest discover -s worker/tests -v
 ```
 
-The tests mock Ollama and rendering for repeatable API/queue validation; the default Remotion render requires Node and a working Chrome/Chromium. The tested browser-free fallback requires Pillow, FFmpeg and FFprobe. On a machine without a matching Windows installed voice, narration is not generated; the ZIP includes the script.
+The tests mock Ollama and rendering for repeatable API/queue validation; the default Remotion render requires Node and a working Chrome/Chromium. The tested browser-free fallback requires Pillow, FFmpeg and FFprobe. The optional voice engine has its own setup smoke test; the video renderer is tested separately. If narration is not available, the ZIP still includes the script and the video contains music.

@@ -1,11 +1,8 @@
 import React from 'react'
-import { AbsoluteFill, Composition, interpolate, registerRoot, useCurrentFrame, useVideoConfig } from 'remotion'
+import { AbsoluteFill, Composition, registerRoot, useCurrentFrame } from 'remotion'
 
 const defaultProps = {
-  title: 'AI Career Starter Kit',
-  language: 'id',
-  style: 'light',
-  duration: 30,
+  title: 'AI Career Starter Kit', language: 'id', style: 'dark', duration: 30,
   scenes: [
     { visual: 'hook', headline: 'CV udah siap?', caption: 'Cek CV sebelum mengirim lamaran.', points: ['Sesuai dengan lowongan'] },
     { visual: 'checklist', headline: 'Cek relevansi', caption: 'Pakai pengalaman nyata.', points: ['Skills', 'Project', 'Pengalaman'] },
@@ -14,86 +11,56 @@ const defaultProps = {
     { visual: 'cta', headline: 'Mau update?', caption: 'Ketik KIT di komentar.', points: ['Follow untuk update'] },
   ],
 }
-const palette = {
-  light: { bg: '#f3f6ed', card: '#fff', text: '#152f2a', accent: '#19795f', sub: '#57746d', border: '#d4e0d4', soft: '#dcebdd', warm: '#eacc91' },
-  dark: { bg: '#101c1a', card: '#192e29', text: '#f4f9f3', accent: '#8df6c3', sub: '#a3c1b5', border: '#35504a', soft: '#254b3e', warm: '#d69b59' },
-}
-const lift = (f, at) => interpolate(f, [at, at + 13], [26, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
-const fade = (f, at) => interpolate(f, [at, at + 13], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
-function Avatar({ frame, pointing }) {
-  const blink = frame % 112 < 4
-  const bob = Math.sin(frame / 14) * 3
-  const hand = pointing ? Math.sin(frame / 11) * 7 : 0
-  return <svg viewBox="0 0 280 328" width="100%" height="100%" aria-hidden="true">
-    <g transform={`translate(0 ${bob})`}>
-      <ellipse cx="140" cy="309" rx="114" ry="15" fill="#a0bfb0" opacity=".28" />
-      <path d="M54 235 Q75 211 106 202 L175 202 Q213 209 234 241 L241 307 H39 Z" fill="#247859" stroke="#153a30" strokeWidth="3"/>
-      <path d="M101 202 L113 187 H169 L184 203 L163 239 L140 227 L117 240 Z" fill="#369e77" stroke="#153a30" strokeWidth="3"/>
-      <rect x="117" y="177" width="45" height="39" rx="14" fill="#deaa82" stroke="#b97956" strokeWidth="2"/>
-      <path d="M53 243 Q44 251 40 280 L69 298 L104 280 L88 260 Z" fill="#369e77" stroke="#153a30" strokeWidth="3"/>
-      <rect x="88" y="269" width="41" height="25" rx="12" fill="#edb88f" stroke="#b97956" strokeWidth="2"/>
-      <g transform={pointing ? `rotate(${hand} 213 248)` : undefined}>
-        <path d={pointing ? 'M217 241 L249 214 L266 238 L242 278 L209 285 Z' : 'M214 237 L239 248 L245 285 L218 305 L195 281 Z'} fill="#369e77" stroke="#153a30" strokeWidth="3" />
-        {pointing && <><rect x="241" y="185" width="25" height="44" rx="12" fill="#edb88f" stroke="#b97956" strokeWidth="2"/><rect x="247" y="161" width="12" height="44" rx="6" fill="#edb88f" stroke="#b97956" strokeWidth="2"/></>}
-      </g>
-      <rect x="160" y="255" width="34" height="32" rx="8" fill="#dcf6e5"/>
-      <path d="M168 272 L175 279 L188 263" fill="none" stroke="#237e5b" strokeWidth="4" strokeLinecap="round"/>
-      <path d="M119 236 L115 268 M162 236 L168 268" stroke="#dff5e9" strokeWidth="3" strokeLinecap="round"/>
-      <ellipse cx="75" cy="124" rx="15" ry="24" fill="#dea37d" stroke="#aa6c50" strokeWidth="2"/>
-      <ellipse cx="205" cy="124" rx="15" ry="24" fill="#dea37d" stroke="#aa6c50" strokeWidth="2"/>
-      <rect x="79" y="48" width="122" height="146" rx="53" fill="#efbb91" stroke="#563d33" strokeWidth="2"/>
-      <path d="M78 107 L75 67 Q72 39 101 34 Q105 13 135 28 Q160 12 178 35 Q209 34 209 70 L202 112 L192 78 Q177 62 154 69 Q132 58 107 74 L90 110 Z" fill="#26343b" stroke="#192a2e" strokeWidth="3"/>
-      <path d="M98 51 Q124 32 147 48 M163 42 Q180 46 191 60" stroke="#4b6265" strokeWidth="3" strokeLinecap="round" fill="none"/>
-      <path d="M94 107 Q109 98 125 107 M155 107 Q172 98 187 107" stroke="#26343b" strokeWidth="4" fill="none"/>
-      <rect x="88" y="113" width="46" height="35" rx="11" fill="#f8ceaa" stroke="#254449" strokeWidth="3"/>
-      <rect x="146" y="113" width="46" height="35" rx="11" fill="#f8ceaa" stroke="#254449" strokeWidth="3"/>
-      <path d="M134 127 H146" stroke="#254449" strokeWidth="3"/>
-      {blink ? <path d="M99 131 H124 M157 131 H182" stroke="#26343b" strokeWidth="3" /> : <><ellipse cx="113" cy="130" rx="7" ry="10" fill="#26343b"/><ellipse cx="169" cy="130" rx="7" ry="10" fill="#26343b"/><circle cx="115" cy="126" r="2.4" fill="white"/><circle cx="171" cy="126" r="2.4" fill="white"/></>}
-      <path d="M141 135 L137 153 L145 156" fill="none" stroke="#b97956" strokeWidth="2"/>
-      <ellipse cx="103" cy="157" rx="13" ry="5" fill="#e09a7f"/><ellipse cx="180" cy="157" rx="13" ry="5" fill="#e09a7f"/>
-      <path d="M128 169 Q140 180 154 169" fill="none" stroke="#804536" strokeWidth="3" strokeLinecap="round"/>
+const accents = ['#c8f66d', '#b7a4ff', '#6ce8e2', '#ffc46c', '#ff95c2']
+const darkTops = ['#172642', '#282045', '#143a3b', '#34292e', '#392339']
+const lightTops = ['#f0f6d9', '#ece5ff', '#dbf3ef', '#fff0d6', '#f8e0ed']
+const ease = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3)
+
+function Hero({ kind, frame, duration, accent, dark }) {
+  const s = (.58 + .42 * ease(frame/14)) * (1 + .055*Math.sin(frame/7))
+  const ink = '#10202a'
+  const pos = frame/duration
+  const rings = dark ? '#314552' : '#9aa6a7'
+  return <svg width="620" height="400" viewBox="-310 -200 620 400" style={{overflow:'visible'}}>
+    <g transform={`translate(0 ${7*Math.sin(frame/9)}) scale(${s})`}>
+      {[0,1,2].map(j=><circle key={j} r={151+26*j+7*Math.sin(frame/13+j)} stroke={rings} strokeWidth="2" fill="none"/>)}
+      {Array.from({length:5},(_,j)=>{const a=frame/31+j*2*Math.PI/5;return <circle key={j} cx={202*Math.cos(a)} cy={179*Math.sin(a)} r="5" fill={accent}/>})}
+      {kind==='hook' && <><circle r="125" fill={accent}/><path d="M-22 -104L-89 15H-12L-33 103L93 -36H14L40 -104Z" fill={ink}/>{[0,1,2,3].map(j=>{const a=j*Math.PI/2+frame/50;return <g key={j} transform={`translate(${147*Math.cos(a)} ${147*Math.sin(a)})`}><path d="M-10 0H10M0 -10V10" stroke={accent} strokeWidth="4" strokeLinecap="round"/></g>})}</>}
+      {kind==='checklist' && <><rect x="-125" y="-154" width="250" height="308" rx="25" fill={accent}/><rect x="-106" y="-132" width="212" height="264" rx="18" fill="white"/><rect x="-66" y="-163" width="132" height="41" rx="14" fill={ink}/>{[0,1,2].map(j=><g key={j} transform={`translate(0 ${-79+j*70})`}><rect x="-81" width="39" height="39" rx="10" fill={frame>=7+j*9?accent:'#e1e7e8'}/>{frame>=7+j*9&&<path d="M-71 20l10 10 13 -21" stroke={ink} strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round"/>}<rect x="-26" y="8" width={91-j*10} height="12" rx="6" fill={ink}/><rect x="-26" y="26" width="63" height="7" rx="3" fill="#a5b3b4"/></g>)}</>}
+      {kind==='message' && <><rect x="-174" y="-118" width="255" height="131" rx="27" fill={accent}/><path d="M-139 0v37l39 -34" fill={accent}/>{[0,1,2].map(j=><circle key={j} cx={-122+50*j} cy={-53+Math.sin(frame/5+j)*4} r="14" fill={ink}/>)}<g transform={`translate(${20*(1-ease((frame-5)/12))} 0)`}><rect x="-60" y="23" width="234" height="125" rx="26" fill="white"/><path d="M140 140v40l-36 -40" fill="white"/>{[0,1,2].map(j=><rect key={j} x="-34" y={51+j*27} width={158*Math.max(.12,ease((frame-11-6*j)/14))} height="9" rx="4" fill={ink}/>)}</g></>}
+      {kind==='product' && <>{[2,1,0].map(j=>{const a=ease((frame-(2-j)*4)/13),x=-126+j*32*a,y=-122-j*26*a;return <g key={j} transform={`translate(${x} ${y})`}><rect width="253" height="258" rx="24" fill={j===0?accent:'white'} stroke={ink} strokeWidth="3"/>{j===0&&<><rect x="28" y="31" width="57" height="57" rx="15" fill={ink}/><path d="M43 58l12 12 17 -23" stroke={accent} strokeWidth="6" fill="none" strokeLinecap="round"/>{[0,1,2].map(k=><rect key={k} x="29" y={114+k*35} width={192-k*23} height="13" rx="6" fill={ink}/>)}</>}</g>})}</>}
+      {kind==='cta' && <><circle r={145+16*Math.sin(frame/6)} fill="none" stroke={accent} strokeWidth="5"/><circle r="117" fill={accent}/><path d="M-58 0H53M13 -47L65 0L13 47" stroke={ink} strokeWidth="21" strokeLinecap="round" strokeLinejoin="round" fill="none"/>{Array.from({length:9},(_,j)=>{const a=j*2*Math.PI/9,r=154+34*((pos+j/9)%1);return <circle key={j} cx={r*Math.cos(a)} cy={r*Math.sin(a)} r="5" fill={accent}/>})}</>}
     </g>
   </svg>
 }
-function Visual({ scene, c, frame }) {
-  const card = { background: c.card, border: `2px solid ${c.border}`, borderRadius: 24, padding: 24 }
-  const entries = scene.points || []
-  return <div style={{ ...card, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14, minHeight: 300 }}>
-    <div style={{ fontSize: 16, fontWeight: 800, color: c.accent, letterSpacing: 2, textTransform: 'uppercase' }}>{scene.visual === 'cta' ? 'NEXT STEP' : scene.visual === 'message' ? 'EXAMPLE' : scene.visual === 'product' ? 'PRODUCT' : 'KEY POINT'}</div>
-    {entries.map((point, i) => <div key={`${i}-${point}`} style={{ opacity: fade(frame, 7 + i * 6), transform: `translateY(${lift(frame, 7+i*6)}px)`, background: c.soft, padding: 18, borderRadius: 17, color: c.text, fontWeight: 700, fontSize: point.length > 42 ? 27 : 32, wordBreak: 'break-word', display: 'flex', alignItems: 'center', gap: 14 }}>
-      <span style={{ borderRadius: 11, background: c.accent, color: c.bg, fontSize: 22, width: 36, height: 36, flex: '0 0 36px', display: 'grid', placeItems: 'center' }}>{scene.visual === 'checklist' ? '✓' : String(i+1).padStart(2,'0')}</span>
-      <span>{point}</span>
-    </div>)}
-  </div>
-}
-function ContentVideo({ title, duration, style, language, scenes }) {
+function ContentVideo({ duration, style, scenes, scene_frames }) {
   const frame = useCurrentFrame()
-  const { fps, durationInFrames } = useVideoConfig()
-  const c = palette[style] || palette.light
-  const per = (duration * fps) / scenes.length
-  const i = Math.min(scenes.length-1, Math.floor(frame/per))
-  const local = frame - i*per
-  const scene = scenes[i]
-  const headlineSize = scene.headline.length > 46 ? 47 : scene.headline.length > 27 ? 54 : 65
-  return <AbsoluteFill style={{ padding: '55px 38px 50px', background: c.bg, color: c.text, fontFamily: 'Arial, sans-serif', display: 'flex', flexDirection: 'column', gap: 22 }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 20, fontWeight: 800 }}>
-      <span style={{ background: c.accent, color: c.bg, borderRadius: 12, padding: '10px 13px' }}>F.</span><span>FILBERT CONTENT STUDIO</span><span style={{ marginLeft: 'auto', fontSize: 15, color: c.sub }}>{String(i+1).padStart(2,'0')} / {scenes.length}</span>
+  const total = duration * 24
+  const lengths = scene_frames || scenes.map((_,i)=>Math.floor((i+1)*total/scenes.length)-Math.floor(i*total/scenes.length))
+  let i=0, start=0
+  while(i<scenes.length-1 && frame>=start+lengths[i]){start+=lengths[i];i++}
+  const local=frame-start, scene=scenes[i], dark=style==='dark', accent=accents[i%5]
+  const ink=dark?'#f9fbff':'#182331', plate=dark?'#172231':'#ffffff'
+  const titleSize=scene.headline.length>52?43:scene.headline.length>34?52:scene.headline.length>21?62:75
+  return <AbsoluteFill style={{background:`linear-gradient(180deg, ${(dark?darkTops:lightTops)[i]} 0%, ${dark?'#0b111b':'#f6f5f0'} 100%)`,fontFamily:'Arial, sans-serif',color:ink,overflow:'hidden'}}>
+    <div style={{position:'absolute',left:54,top:68,width:612,display:'flex',gap:13}}>
+      {scenes.map((_,j)=><div key={j} style={{flex:1,height:8,background:dark?'#68737a':'#c8cdd0',borderRadius:8,overflow:'hidden'}}><div style={{width:`${j<i?100:j===i?Math.max(1,100*local/lengths[i]):0}%`,height:8,background:dark?accent:'#243747'}}/></div>)}
     </div>
-    <div style={{ height: 6, background: c.border, borderRadius: 30 }}><div style={{ height: 6, background: c.accent, borderRadius: 30, width: `${100 * frame / durationInFrames}%` }} /></div>
-    <div style={{ minHeight: 190, transform: `translateY(${lift(local,0)}px)`, opacity: fade(local,0), fontSize: headlineSize, fontWeight: 900, lineHeight: 1.06, letterSpacing: '-2px', overflowWrap: 'anywhere' }}>{scene.headline}</div>
-    <Visual scene={scene} c={c} frame={local}/>
-    <div style={{ display: 'flex', background: c.soft, borderRadius: 26, minHeight: 345, alignItems: 'center', padding: '10px 18px', gap: 15, marginTop: 'auto', marginBottom: 16 }}>
-      <div style={{ width: 260, flex: '0 0 260px' }}><Avatar frame={frame} pointing={i % 2 === 0}/></div>
-      <div style={{ flex: 1, minWidth: 0, opacity: fade(local, 4), transform: `translateY(${lift(local,4)}px)` }}>
-        <div style={{ color: c.sub, fontSize: 15, fontWeight: 800, marginBottom: 14 }}>{language === 'id' ? 'TIPS & UPDATE' : 'TIPS & UPDATES'}</div>
-        <div style={{ fontSize: scene.caption.length > 95 ? 24 : scene.caption.length > 65 ? 28 : 34, fontWeight: 800, lineHeight: 1.24, overflowWrap: 'anywhere' }}>{scene.caption}</div>
-      </div>
+    <div style={{position:'absolute',left:54,top:122+28*(1-ease(local/12)),width:612,maxHeight:166,textAlign:'center',fontSize:titleSize,fontWeight:900,lineHeight:1.06,letterSpacing:-2,overflowWrap:'anywhere',overflow:'hidden'}}>{scene.headline}</div>
+    <div style={{position:'absolute',left:50,top:308}}><Hero kind={scene.visual} frame={local} duration={lengths[i]} accent={accent} dark={dark}/></div>
+    {scene.points.map((point,j)=>{
+      const a=ease((local-4-j*5)/11)
+      return <div key={j} style={{position:'absolute',left:53,top:749+j*73,width:614,height:62,boxSizing:'border-box',padding:'10px 13px',background:plate,borderRadius:16,opacity:local<4+j*5?0:1,transform:`translateX(${(1-a)*110*(j%2===0?-1:1)}px)`,display:'flex',alignItems:'center',gap:15,fontWeight:800,fontSize:point.length>42?22:28,overflow:'hidden'}}><span style={{width:42,height:42,flexShrink:0,display:'grid',placeItems:'center',background:accent,color:'#182331',borderRadius:12,fontSize:25}}>{j+1}</span><span style={{lineHeight:1.1,overflowWrap:'anywhere'}}>{point}</span></div>
+    })}
+    <div style={{position:'absolute',left:54,top:989,width:612,height:155,boxSizing:'border-box',background:'#101923',borderRadius:25,padding:20,color:'white'}}>
+      <div style={{height:7,width:`${Math.max(.5,100*local/lengths[i])}%`,background:accent,borderRadius:5}}/>
+      <div style={{textAlign:'center',marginTop:15,fontSize:scene.caption.length>95?27:scene.caption.length>60?32:38,fontWeight:800,lineHeight:1.14,overflowWrap:'anywhere',maxHeight:100,overflow:'hidden'}}>{scene.caption}</div>
     </div>
-    <div style={{ color: c.sub, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+    {local<7 && <div style={{position:'absolute',top:80,bottom:115,left:0,width:104*(1-ease(local/7)),background:accent,clipPath:'polygon(0 0,100% 0,65% 100%,0 100%)'}}/>}
   </AbsoluteFill>
 }
-function Root() {
+function Root(){
   return <Composition id="ContentVideo" component={ContentVideo} durationInFrames={720} fps={24} width={720} height={1280}
-    defaultProps={defaultProps} calculateMetadata={({ props }) => ({ durationInFrames: props.duration * 24 })} />
+    defaultProps={defaultProps} calculateMetadata={({props})=>({durationInFrames:props.duration*24})}/>
 }
-registerRoot(() => <React.Fragment><Root/></React.Fragment>)
+registerRoot(()=> <React.Fragment><Root/></React.Fragment>)
