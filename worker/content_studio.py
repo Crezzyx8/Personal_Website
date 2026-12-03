@@ -7,8 +7,9 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Thread
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -16,7 +17,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from production import LOCK, chat, ollama_model, ollama_ready
+from production import LOCK, ollama_model, ollama_ready
 from content_render import render_video
 from content_fallback import available as fallback_available
 
@@ -41,7 +42,7 @@ offer and one link-in-bio CTA. Do not promise results.
 Return JSON with exactly:
 {"title":"short title", "hooks":["hook 1","hook 2","hook 3","hook 4","hook 5"],
 "scenes":[{"headline":"short title max 7 words","caption":"spoken line, max 15 words",
-"visual":"hook|checklist|message|product|cta","points":["short concrete point"]}]}
+"points":["short concrete point"]}]}
 Exactly 5 scenes in order: hook, checklist, message, product, cta.
 Each scene has 1 to 3 points of at most 6 words each.
 For 15 seconds captions must be at most 6 words; 30 seconds max 12; 45 max 15.
@@ -100,11 +101,16 @@ class ContentRequest(StrictModel):
         return self
 
 
-class Scene(StrictModel):
+ScenePoint = Annotated[str, Field(min_length=1, max_length=80)]
+HookText = Annotated[str, Field(min_length=1, max_length=160)]
+ThreadsPost = Annotated[str, Field(min_length=1, max_length=500)]
+SCENE_ORDER = ("hook", "checklist", "message", "product", "cta")
+
+
+class SceneText(StrictModel):
     headline: str = Field(min_length=1, max_length=80)
     caption: str = Field(min_length=1, max_length=160)
-    visual: Literal["hook", "checklist", "message", "product", "cta"]
-    points: list[str] = Field(min_length=1, max_length=3)
+    points: list[ScenePoint] = Field(min_length=1, max_length=3)
 
     @field_validator("points")
     @classmethod
@@ -114,10 +120,14 @@ class Scene(StrictModel):
         return value
 
 
-class ScriptDraft(StrictModel):
+class Scene(SceneText):
+    visual: Literal["hook", "checklist", "message", "product", "cta"]
+
+
+class ScriptText(StrictModel):
     title: str = Field(min_length=1, max_length=100)
-    hooks: list[str] = Field(min_length=5, max_length=5)
-    scenes: list[Scene] = Field(min_length=5, max_length=5)
+    hooks: list[HookText] = Field(min_length=5, max_length=5)
+    scenes: list[SceneText] = Field(min_length=5, max_length=5)
 
     @field_validator("hooks")
     @classmethod
@@ -126,15 +136,19 @@ class ScriptDraft(StrictModel):
             raise ValueError("Five distinct hooks are required.")
         return hooks
 
+
+class ScriptDraft(ScriptText):
+    scenes: list[Scene] = Field(min_length=5, max_length=5)
+
     @model_validator(mode="after")
     def ordered_scenes(self):
-        if [scene.visual for scene in self.scenes] != ["hook", "checklist", "message", "product", "cta"]:
+        if tuple(scene.visual for scene in self.scenes) != SCENE_ORDER:
             raise ValueError("Incorrect scene order.")
         return self
 
 
 class MarketingDraft(StrictModel):
-    threads: list[str] = Field(min_length=3, max_length=3)
+    threads: list[ThreadsPost] = Field(min_length=3, max_length=3)
     tiktok_caption: str = Field(min_length=1, max_length=600)
     youtube_title: str = Field(min_length=1, max_length=100)
     youtube_description: str = Field(min_length=1, max_length=1200)
@@ -187,15 +201,67 @@ def recover_content():
             change(job, "failed", "Worker berhenti sebelum produksi selesai. Buat job baru untuk mengulang.")
 
 
+class MalformedOutput(ValueError):
+    """Ollama returned an empty, incomplete or otherwise invalid JSON draft."""
+
+
+def chat(system, data, *, schema, max_tokens):
+    # Use actual schema-constrained generation instead of plain JSON mode.
+    # Keep this scoped to Content Studio; the clipping worker has its own chat flow.
+    payload = {
+        "model": ollama_model(), "stream": False, "think": False,
+        "format": schema, "keep_alive": 0,
+        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": max_tokens},
+        "messages": [
+            {"role": "system", "content": system + "\nRequired JSON schema:\n" + json.dumps(schema)},
+            {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+        ],
+    }
+    request = Request("http://127.0.0.1:11434/api/chat", json.dumps(payload).encode(),
+                      {"Content-Type": "application/json"})
+    with urlopen(request, timeout=300) as response:
+        answer = json.load(response)
+    try:
+        content = answer["message"]["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise MalformedOutput("empty model response")
+        return json.loads(content)
+    except (KeyError, TypeError, json.JSONDecodeError) as error:
+        reason = "token limit reached" if isinstance(answer, dict) and answer.get("done_reason") == "length" else "invalid JSON"
+        raise MalformedOutput(reason) from error
+
+
 def ask(model, prompt, data, tokens):
+    # Scene renderer IDs are deterministic and must not be generated by the LLM.
+    generation_model = ScriptText if model is ScriptDraft else model
+    schema = generation_model.model_json_schema()
+    stage = "Scriptwriter" if model is ScriptDraft else "Marketing & Sales"
+    correction = ""
     for attempt in range(2):
         try:
-            answer = chat(prompt + ("\nRETRY: use exactly the requested JSON schema." if attempt else ""),
-                          data, max_tokens=tokens)
-            return model.model_validate(answer)
-        except (ValidationError, json.JSONDecodeError):
+            answer = chat(prompt + correction, data, schema=schema,
+                          max_tokens=tokens + 1000 * attempt)
+            validated = generation_model.model_validate(answer)
+            if model is ScriptDraft:
+                script = validated.model_dump()
+                for scene, visual in zip(script["scenes"], SCENE_ORDER):
+                    scene["visual"] = visual
+                return ScriptDraft.model_validate(script)
+            return validated
+        except (ValidationError, MalformedOutput, json.JSONDecodeError) as error:
+            if isinstance(error, ValidationError):
+                # Include only validation locations/types, never the full draft or brief.
+                problems = error.errors(include_url=False, include_context=False, include_input=False)
+                detail = "; ".join(f"{'.'.join(map(str, item['loc'])) or 'draft'}: {item['type']}"
+                                   for item in problems[:4])[:220]
+                if any(item['loc'] == ('hooks',) and item['type'] == 'value_error' for item in problems):
+                    detail += "; all five hooks must be distinct"
+            else:
+                detail = str(error) if isinstance(error, MalformedOutput) else "invalid JSON"
+            logging.getLogger(__name__).warning("%s validation attempt %s: %s", stage, attempt + 1, detail)
+            correction = "\nPrevious output did not validate. Fix these schema errors: " + detail + ". Return the entire corrected JSON object."
             if attempt:
-                raise ValueError("Ollama belum menghasilkan format lengkap. Gunakan brief lebih singkat.")
+                raise ValueError(f"{stage}: format draft Ollama belum lengkap. Cek log worker ({detail}).") from None
     raise ValueError("Draft tidak valid.")
 
 
